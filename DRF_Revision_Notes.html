@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DRF Practice Notes — Task Management API</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.8pt; color: #1c2b24; line-height: 1.45; margin: 0; }
+
+  .cover { background: #0c3b2e; color: #ffffff; border-radius: 8px; padding: 16px 20px 14px; margin-bottom: 12px; }
+  .cover h1 { margin: 0 0 3px; font-size: 19pt; letter-spacing: 0.3px; }
+  .cover .sub { font-size: 10.5pt; color: #b8e0cf; margin-bottom: 10px; }
+  .chips { display: block; }
+  .chip { display: inline-block; font-size: 8.2pt; padding: 2px 7px; margin: 2px 3px 2px 0; border-radius: 10px; }
+  .chip.done { background: #44b78b; color: #06281c; font-weight: bold; }
+  .chip.now  { background: #f4c542; color: #4a3803; font-weight: bold; }
+  .chip.next { border: 1px solid #6ea892; color: #cfe8dd; }
+  .cover .meta { margin-top: 8px; font-size: 8.4pt; color: #9cc8b5; }
+
+  .step { border: 1px solid #d8e0da; border-radius: 7px; margin: 0 0 10px; overflow: hidden; page-break-inside: auto; }
+  .step-head { background: #0c3b2e; color: #fff; padding: 5px 12px; font-size: 10.5pt; font-weight: bold; page-break-after: avoid; }
+  .step-head .sn { color: #9fe0c3; }
+  .step-body { padding: 8px 12px 10px; }
+
+  pre { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.4pt; line-height: 1.4; background: #f4f7f5;
+        border: 1px solid #dfe8e2; border-left: 3px solid #44b78b; border-radius: 4px; padding: 7px 10px;
+        margin: 7px 0; white-space: pre-wrap; page-break-inside: avoid; }
+  code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; background: #edf3ef; padding: 0 4px; border-radius: 3px; }
+
+  .tip  { background: #fff7dc; border: 1px solid #eddf9e; border-radius: 5px; padding: 6px 10px; margin: 7px 0; font-size: 9.2pt; page-break-inside: avoid; }
+  .tip b { color: #7a5d00; }
+  .warn { background: #fdeceb; border: 1px solid #f2c7c3; border-radius: 5px; padding: 6px 10px; margin: 7px 0; font-size: 9.2pt; page-break-inside: avoid; }
+  .warn b { color: #a03028; }
+
+  table { border-collapse: collapse; width: 100%; margin: 7px 0; font-size: 8.9pt; page-break-inside: avoid; }
+  th { background: #0c3b2e; color: #fff; text-align: left; padding: 4px 8px; }
+  td { border: 1px solid #d2ddd6; padding: 3.5px 8px; }
+  tr:nth-child(even) td { background: #f5f9f6; }
+
+  h2.sec { font-size: 13pt; color: #0c3b2e; border-bottom: 2px solid #44b78b; padding-bottom: 3px; margin: 14px 0 8px; }
+  .break { page-break-before: always; }
+  .small { font-size: 8.6pt; color: #4c6155; }
+  ul { margin: 6px 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .foot { margin-top: 14px; border-top: 1px dashed #9db8aa; padding-top: 8px; font-size: 8.4pt; color: #4c6155; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Django REST Framework — Practice Notes</h1>
+  <div class="sub">Project: Task Management API &nbsp;·&nbsp; My first DRF project, built step by step by me</div>
+  <span class="chips">
+    <span class="chip done">1 Setup ✓</span><span class="chip done">2 Project ✓</span><span class="chip done">3 App ✓</span>
+    <span class="chip done">4 First API ✓</span><span class="chip done">5 Model+DB ✓</span><span class="chip done">6 Serializers ✓</span>
+    <span class="chip done">7 CRUD ✓</span><span class="chip done">8 Generics ✓</span>
+    <span class="chip done">9 ViewSets ✓</span>
+    <span class="chip done">10 Auth ✓</span><span class="chip done">11 Filters ✓</span><span class="chip done">12 Testing ✓</span>
+
+    <span class="chip done">13 JWT ✓</span><span class="chip done">14 Validation ✓</span><span class="chip done">15 N+1 ✓</span><span class="chip done">16 Throttling+CORS ✓</span><span class="chip done">17 Testing lvl 2 ✓</span><span class="chip done">18 Deployment ✓</span><span class="chip done">19 PostgreSQL+Indexes ✓</span><span class="chip done">20 Docker ✓</span><span class="chip done">21 Redis Caching ✓</span><span class="chip done">22 Celery ✓</span><span class="chip next">23 CI/CD</span>
+  </span>
+  <div class="meta">Last updated: 13 December 2026 &nbsp;·&nbsp; This document grows after every completed step (kept in this folder, regenerated as PDF).</div>
+</div>
+
+<!-- ============ STEP 1 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 1</span> — Virtual environment + packages</div>
+  <div class="step-body">
+    <pre>python3 -m venv venv
+source venv/bin/activate
+pip install django djangorestframework
+pip freeze &gt; requirements.txt
+pip list</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> a virtual env is an isolated Python world per project — packages don't clash between projects.
+    <code>requirements.txt</code> (plural!) is the project's recipe: on a new machine run <code>pip install -r requirements.txt</code> and everything is restored.</div>
+    <div class="warn"><b>MY MISTAKE:</b> I named it <code>requirement.txt</code>. Convention is plural — <code>requirements.txt</code>.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 2 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 2</span> — Create the Django project</div>
+  <div class="step-body">
+    <pre>django-admin startproject config .
+python manage.py runserver        # then open http://127.0.0.1:8000</pre>
+    <div class="tip"><b>THE DOT TRICK:</b> <code>config .</code> — the trailing dot puts <code>manage.py</code> and the <code>config/</code> folder directly in the current directory.
+    Without the dot you get ugly double nesting: <code>project/config/config/settings.py</code>.</div>
+    <table>
+      <tr><th>File</th><th>Job</th></tr>
+      <tr><td><code>manage.py</code></td><td>The project's remote control — all commands start with <code>python manage.py ...</code></td></tr>
+      <tr><td><code>config/settings.py</code></td><td>Project configuration (apps, DB, everything)</td></tr>
+      <tr><td><code>config/urls.py</code></td><td>Main URL table of the project</td></tr>
+    </table>
+    <div class="tip"><b>VOCABULARY:</b> on first server run I saw <i>"You have unapplied migrations"</i> — warning that the DB tables are not created yet. Solved in Step 5.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 3 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 3</span> — Create the app + wire it into settings</div>
+  <div class="step-body">
+    <pre>python manage.py startapp tasks</pre>
+    <pre># config/settings.py
+INSTALLED_APPS = [
+    ...django defaults...,
+    'tasks',
+    'rest_framework',     # DRF itself must be registered too!
+]</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> an app is a module of the project (here: the "tasks" feature). Django ignores it until it is added to
+    <code>INSTALLED_APPS</code>. DRF is also an app — registering it unlocks <code>rest_framework</code> imports.</div>
+    <div class="warn"><b>MY MISTAKE:</b> missing trailing comma in a Python list — it works until you add the next line and forget. Always write the trailing comma.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 4 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 4</span> — First API endpoint</div>
+  <div class="step-body">
+    <pre># tasks/views.py
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+@api_view(['GET'])
+def hello(request):
+    return Response({'message': 'Hello from Drf'})</pre>
+    <pre># tasks/urls.py (new file)
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.hello, name='hello'),
+]
+
+# config/urls.py
+from django.urls import path, include
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('api/', include('tasks.urls')),   # everything under /api/ goes to the app
+]</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> <code>@api_view</code> converts a normal function into an API view. <code>Response()</code> is DRF's smart response —
+    it speaks JSON to machines <i>and</i> renders the beautiful <b>browsable API</b> page for humans in the browser.</div>
+    <div class="tip"><b>HABIT:</b> give every route a <code>name='...'</code> and a trailing comma — future-you will thank you. Test from the browser AND with
+    <code>curl</code> to feel like a real client.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 5 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 5</span> — The Task model + migrations + admin</div>
+  <div class="step-body">
+    <pre># tasks/models.py
+from django.db import models
+
+class Task(models.Model):
+    title = models.CharField(max_length=100)
+    description = models.TextField(null=True, blank=True)   # optional
+    completed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)    # stamped once, at creation
+
+    def __str__(self):
+        return self.title</pre>
+    <pre>python manage.py makemigrations tasks   # 1. write the schema change (recipe)
+python manage.py migrate               # 2. apply it to the database (cook it)
+python manage.py createsuperuser       # admin login (KEEP the password — needed for auth later)</pre>
+    <pre># tasks/admin.py
+from django.contrib import admin
+from .models import Task
+
+admin.site.register(Task)</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> <code>makemigrations</code> never touches the DB — it only writes instructions into
+    <code>tasks/migrations/</code>. <code>migrate</code> executes them. After <code>migrate</code>, the "unapplied migrations" warning from Step 2 disappeared.</div>
+    <div class="tip"><b>MODEL RULES = VALIDATION:</b> admin rejected an empty <code>title</code> — the model's rules were already working. Same rules will protect the API later.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 6 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 6</span> — Serializers: the translator</div>
+  <div class="step-body">
+    <pre># tasks/serializers.py (new file)
+from rest_framework import serializers
+from .models import Task
+
+class TaskSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Task
+        fields = ['id', 'title', 'description', 'completed', 'created_at']</pre>
+    <div class="tip"><b>THE BIG CONCEPT:</b> serializer = translator.<br>
+    Model (Python object) <code>--&gt;</code> Serializer <code>--&gt;</code> JSON &nbsp;&nbsp;and backwards:&nbsp; JSON <code>--&gt;</code> Serializer <code>--&gt;</code> validated Python object.</div>
+    <pre># quick test in: python manage.py shell
+from tasks.serializers import TaskSerializer
+from tasks.models import Task
+s = TaskSerializer(Task.objects.first())
+s.data          # my task, as a Python dict</pre>
+    <div class="tip"><b>MAGIC MOMENT:</b> in the DB <code>created_at</code> is a Python <code>datetime</code>, but in JSON it came out as
+    <code>"2026-12-06T17:20:13Z"</code> — the serializer translated it silently. <code>ModelSerializer</code> builds its fields automatically from the model.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 7 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 7</span> — Full CRUD, function-based (the hard way)</div>
+  <div class="step-body">
+    <pre># tasks/views.py
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
+
+@api_view(['GET', 'POST'])
+def task_list_create(request):
+    if request.method == 'GET':
+        tasks = Task.objects.all()
+        serializer = TaskSerializer(tasks, many=True)      # many=True: MORE than one
+        return Response(serializer.data)
+
+    elif request.method == 'POST':
+        serializer = TaskSerializer(data=request.data)     # incoming JSON lives in request.data
+        if serializer.is_valid():                          # model rules checked here
+            serializer.save()
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+@api_view(['GET', 'PUT', 'DELETE'])
+def task_detail_update_delete(request, id):
+    task = get_object_or_404(Task, pk=id)                 # clean 404 if it doesn't exist
+    if request.method == 'GET':
+        serializer = TaskSerializer(task)
+        return Response(serializer.data)
+    elif request.method == 'PUT':
+        serializer = TaskSerializer(task, data=request.data)   # update = old object + new data
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=400)
+    elif request.method == 'DELETE':
+        task.delete()
+        return Response(status=204)</pre>
+    <pre># tasks/urls.py
+path('tasks/', views.task_list_create, name='task-list-create'),
+path('tasks/&lt;int:id&gt;/', views.task_detail_update_delete, name='task-detail'),</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> <code>request.data</code> = incoming JSON, already parsed. <code>is_valid()</code> runs the model's rules —
+    empty title gave a clean <code>{"title": ["This field is required."]}</code> with status 400. Same validation as admin, now in my API.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 8 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 8</span> — Generic class views (same API, ~10 lines)</div>
+  <div class="step-body">
+    <pre># tasks/views.py
+from rest_framework import generics
+
+class TaskListCreate(generics.ListCreateAPIView):       # name spells it: List + Create
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+
+class TaskDetail(generics.RetrieveUpdateDestroyAPIView): # Retrieve + Update + Destroy
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    lookup_field = 'id'   # because my URL uses &lt;int:id&gt; (default expected: pk)</pre>
+    <pre># tasks/urls.py — class views need .as_view()
+path('tasks/', views.TaskListCreate.as_view(), name='task-list-create'),
+path('tasks/&lt;int:id&gt;/', views.TaskDetail.as_view(), name='task-detail'),</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> generic classes already contain all the if/elif logic I wrote manually in Step 7.
+    <code>queryset</code> tells them what to fetch, <code>serializer_class</code> how to translate.</div>
+    <div class="warn"><b>THE BUG THAT TAUGHT ME THE MOST:</b> missing task gave <b>500</b> instead of 404. Error said:
+    <i>"Expected view TaskDetail to be called with a URL keyword argument named pk"</i>. Function views don't care about parameter names —
+    generic views DO (somebody else wrote them with fixed expectations). Fix: URL uses <code>&lt;int:pk&gt;</code>, or set <code>lookup_field='id'</code>.<br>
+    <b>Rule:</b> a missing item must be a clean <b>404</b> (client's mistake), never a <b>500</b> (my bug).</div>
+  </div>
+</div>
+
+<!-- ============ STEP 9 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 9</span> — ViewSets + Routers (the final form)</div>
+  <div class="step-body">
+    <pre># tasks/views.py — ONE class = the whole CRUD
+class TaskViewSet(viewsets.ModelViewSet):      # list+create+retrieve+update+destroy
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+
+# tasks/urls.py — the router writes the URLs for me
+from rest_framework.routers import DefaultRouter
+
+router = DefaultRouter()
+router.register(r'tasks', views.TaskViewSet, basename='task')
+
+urlpatterns = [
+    path('hello/', views.hello, name='hello'),   # hello must NOT sit on '' — see mistake below
+    path('', include(router.urls)),
+]</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> <code>ModelViewSet</code> = all 5 operations in one class. The <b>router</b> generates
+    <code>tasks/</code> and <code>tasks/&lt;int:pk&gt;/</code> automatically + an <b>API root page</b> — an auto-built index of the whole API.
+    Step 8's two generic classes got deleted: 40 lines of Step 7 are now ~8 lines total.</div>
+    <div class="tip"><b>PATCH vs PUT — my live test:</b> <code>PATCH</code> with only <code>{"completed": true}</code> → <b>200</b>, partial update works.
+    <code>PUT</code> with the same → <b>400</code> <code>{"title": ["This field is required."]}</code>. PUT demands the full object; PATCH updates only what you send.</div>
+    <div class="warn"><b>MY MISTAKE:</b> I left <code>hello</code> on <code>path('')</code> — it <b>shadowed</b> the router's root page: <code>/api/</code> returned the hello JSON instead of the endpoint index.
+    <b>Lesson:</b> Django checks <code>urlpatterns</code> from top to bottom — <b>first match wins</b>, and a URL can have only one owner.
+    Fix: <code>path('hello/', ...)</code> → hello at <code>/api/hello/</code>, router root page at <code>/api/</code>.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 10 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 10</span> — Authentication + Permissions (doors on the house)</div>
+  <div class="step-body">
+    <pre># tasks/views.py — lock the doors
+from rest_framework.permissions import IsAuthenticated
+from .permissions import IsOwnerOrReadOnly
+
+class TaskViewSet(viewsets.ModelViewSet):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)    # owner set by the SERVER, never by the client
+
+# tasks/models.py — new field (+ migration 0002_task_owner, then migrate)
+owner = models.ForeignKey('auth.User', on_delete=models.CASCADE, null=True, blank=True)
+
+# tasks/serializers.py
+owner = serializers.ReadOnlyField(source='owner.username')   # ← the source matters! (see mistake)
+
+# tasks/permissions.py — my FIRST custom permission
+class IsOwnerOrReadOnly(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:    # GET etc. — everyone logged in
+            return True
+        return obj.owner == request.user                 # only the owner may change/delete
+
+# config/urls.py — login/logout pages for the browsable API
+path('api-auth/', include('rest_framework.urls')),     # prefix is MY choice; login/ logout/ inside are fixed</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> <b>Authentication</b> = WHO are you (login). <b>Permission</b> = are you ALLOWED.
+    Two different questions, checked in that order. <code>perform_create</code> is the ViewSet's hook for injecting extra
+    fields before saving — the client never sends <code>owner</code>, the server fills it from the logged-in user.</div>
+    <div class="tip"><b>LIVE PROOF (curl):</b> anonymous → <b>403</b> "Authentication credentials were not provided." ·
+    logged-in GET → <b>200</b> with <code>"owner": "admin"</code> · POST → <b>201</b>, owner auto-filled ·
+    PATCH my own task → <b>200</b> · PATCH someone else's task → <b>403</b> "You do not have permission to perform this action."</div>
+    <div class="warn"><b>THE BUG (half my teacher's fault!):</b> <code>ReadOnlyField()</code> without <code>source</code> returned the whole
+    <b>User object</b> — JSON can't serialize it → <b>500 "Object of type User is not JSON serializable"</b>.
+    Fix: <code>ReadOnlyField(source='owner.username')</code> = "go inside owner, take the username string".
+    Golden rule: the serializer is a translator — raw objects must NEVER reach JSON.</div>
+    <div class="warn"><b>SNEAKY LESSON:</b> that broken POST returned 500 — but the task was <b>already saved</b>: the crash happened
+    while rendering the response, AFTER the save. <b>500 does NOT mean nothing happened</b> — check the DB.</div>
+    <div class="tip"><b>api-auth/ NOTE:</b> this line does NOT provide security — <code>IsAuthenticated</code> does. It only adds
+    login/logout form pages, so the browsable API gets a "Log in" button. Without it: log in via /admin/ (session cookie is shared)
+    or use <code>curl -u user:pass</code>. In production, session login is replaced by JWT/Token auth.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 11 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 11</span> — Filtering, Search, Ordering, Pagination</div>
+  <div class="step-body">
+    <pre># tasks/views.py — inside TaskViewSet
+from rest_framework.filters import SearchFilter, OrderingFilter
+
+filter_backends = [SearchFilter, OrderingFilter]
+search_fields = ['title', 'owner__username']        # FK → hamesha __field!
+ordering_fields = ['created_at', 'title']            # ?ordering=-created_at  (- = descending)
+
+def get_queryset(self):                              # ?completed=true/false
+    queryset = Task.objects.all()
+    completed = self.request.query_params.get('completed')
+    if completed is not None:                        # params are always STRINGS
+        queryset = queryset.filter(completed=(completed == 'true'))
+    return queryset
+
+# config/settings.py — pagination for ALL views
+REST_FRAMEWORK = {
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 2,
+}</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> query params = the URL's question-mark settings. <code>?search=</code> looks inside my fields
+    (case-insensitive), <code>?ordering=-created_at</code> sorts (the <code>-</code> = descending), <code>?page=2</code> jumps pages — and they COMBINE:
+    <code>?search=task&amp;completed=false&amp;ordering=-created_at</code>. Pagination changed the list response SHAPE:
+    <code>{"count": 4, "next": ..., "previous": null, "results": [...]}</code> — the frontend reads <code>results</code> now, not the raw list.</div>
+    <div class="warn"><b>BUG 1 (caught by teacher, fix understood):</b> <code>search_fields = ['title', 'owner']</code> → <b>500</b>
+    "Unsupported lookup 'icontains' for ForeignKey". An FK is a DOOR — search the room behind it: <code>'owner__username'</code>.
+    Same lesson as Step 10's ReadOnlyField bug. FK pe direct kaam nahi hota — <b>second time, so it's bone-deep now.</b></div>
+    <div class="warn"><b>BUG 2:</b> <code>filter(completed=True)</code> — hardcoded! <code>?completed=false</code> was ALSO returning completed tasks.
+    Read the param's VALUE, not just its presence: <code>filter(completed=(completed == 'true'))</code>.</div>
+    <div class="tip"><b>LIVE PROOF:</b> <code>?search=task1</code> → 200, exactly 1 result · <code>?search=admin</code> → tasks BY that owner (FK search works!) ·
+    <code>?completed=false</code> → only incomplete · <code>?ordering=-created_at</code> → newest first · list shape paginated ✓</div>
+  </div>
+</div>
+
+<!-- ============ STEP 12 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 12</span> — Testing: code that exams my code</div>
+  <div class="step-body">
+    <pre># tasks/tests.py
+from rest_framework.test import APITestCase
+from django.contrib.auth.models import User
+from .models import Task
+
+class TaskAPITests(APITestCase):
+    def setUp(self):                        # fresh world before EVERY test
+        self.user = User.objects.create_user(username='tester', password='test123')
+        Task.objects.create(title='sample task', owner=self.user)
+
+    def test_anonymous_gets_locked_out(self):
+        response = self.client.get('/api/tasks/')
+        self.assertEqual(response.status_code, 403)          # my first guess was 200 — WRONG!
+
+    def test_logged_in_sees_tasks(self):
+        self.client.login(username='tester', password='test123')
+        response = self.client.get('/api/tasks/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data['results']), 1)   # paginated shape
+
+# run: python manage.py test   →   Ran 2 tests ... OK 🟢🟢</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> every test runs in a <b>fresh temporary database</b> — my real data is never touched.
+    <code>setUp()</code> builds the world before each test, each <code>test_</code> method examines ONE behavior,
+    <code>assertEqual</code> is the judge.</div>
+    <div class="warn"><b>THE REAL LESSON — my wrong assumption:</b> I expected anonymous users to get <b>200</b>. The test said:
+    <i>AssertionError: 403 != 200</i>. My memory said open door, my API said locked door. <b>A test doesn't care what I THINK the code
+    does — it checks what the code ACTUALLY does.</b> That failure was my teacher.</div>
+    <div class="tip"><b>THE DEVELOPER'S DAILY LOOP:</b> run → read failure → fix → run → green. From now on: any change to my API →
+    <code>python manage.py test</code> → instant safety check. And in interviews: "do you write tests?" — HAAN.</div>
+    <div class="tip"><b>TEST DATABASE KA SECRET (live-proven):</b> test me bana har user/task ek <b>alag temporary database</b> me jata hai
+    (SQLite me = memory me — file bhi nahi!). Mera real DB: [admin, rahul] → tests ran (tester bana!) → phir bhi: [admin, rahul].
+    End me Django khud bolta hai: <i>"Destroying test database for alias 'default'..."</i>. Isliye admin panel me 'tester' kabhi nahi dikha —
+    wo asli DB me tha hi nahi. Testing = simulation room: 100 users banao, sab delete karo — real data hamesha safe.</div>
+    <div class="tip"><b>LOGGING KA LESSON (live-proven):</b> maine <code>setUp()</code> me <code>logger.info("====task======...")</code> lagaya —
+    console me kuch nahi dikha. DO reasons mile: <b>(1)</b> <code>runserver</code> test code ko run hi nahi karta — wo sirf API serve karta hai,
+    <code>tests.py</code> sirf <code>manage.py test</code pe chalti hai. <b>(2)</b> logging ek <b>postal system</b> hai — <code>print()</code> seedha console
+    pe phenk deta hai, par logger ka letter <b>handler (postman)</b> ke bina koi nahi padhta. Django by default sirf <code>django</code> loggers ko
+    console deta hai; mera logger naam <code>tasks.tests</code> tha. Fix: settings me <code>LOGGING</code> block with <code>StreamHandler</code> —
+    aur hierarchy magic: <code>'tasks'</code> configure karo, bachcha <code>tasks.tests</code> pakda jayega. Result: line console me dikhi —
+    <b>do baar</b> (setUp har test se pehle!). Bonus tricks: quick debug = <code>print()</code>, professional = logger levels;
+    <code>manage.py test -v 2</code> = har test ka naam live dikhega.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 13 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 13</span> — JWT Authentication (passport system)</div>
+  <div class="step-body">
+    <pre># 1) terminal
+pip install djangorestframework-simplejwt
+pip freeze > requirements.txt
+
+# 2) config/settings.py — REST_FRAMEWORK
+'DEFAULT_AUTHENTICATION_CLASSES': (
+    'rest_framework_simplejwt.authentication.JWTAuthentication',
+    'rest_framework.authentication.SessionAuthentication',   # browsable API ke liye
+),
+
+# 3) config/urls.py
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> session = hotel ka darban (pehchanta hai, table check karta hai). JWT = passport:
+    login pe token milta hai, har request me wahi dikhana padta hai. <b>Access token</b> = chhota, roz ka pass (har request me
+    <code>Authorization: Bearer ...</code>). <b>Refresh token</b> = lamba, sirf <code>/api/token/refresh/</code> pe, naya access lene ke liye.</div>
+    <div class="warn"><b>SURPRISE (live-proven):</b> bina token pehle <b>403</b> aaya, kyunki <code>SessionAuthentication</code> list me pehli thi
+    aur uske response me <code>WWW-Authenticate</code> header nahi hota. Order badla (JWT pehle) to <b>401</b> aaya, header
+    <code>WWW-Authenticate: Bearer realm="api"</code>. Status code code se nahi, <b>authentication classes ke order</b> se aata hai.</div>
+    <div class="tip"><b>401 vs 403:</b> 401 = "pehchaan nahi, pehle login karo" · 403 = "pehchaan hai, par ye tumhara haq nahi".</div>
+    <div class="tip"><b>LIVE PROOF:</b> <code>/api/token/</code> → tokens mile · Bearer se <code>/api/tasks/</code> = 200 · <code>/api/token/refresh/</code> = 200 ·
+    <code>manage.py test</code> green (test ka expectation fix: setUp me 1 task → <code>len == 1</code>).</div>
+  </div>
+</div>
+
+<!-- ============ STEP 14 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 14</span> — Serializer validation (interview ka favourite)</div>
+  <div class="step-body">
+    <pre># tasks/serializers.py
+def validate_title(self, value):              # FIELD level — sirf ek field ka rule
+    if len(value) &lt; 3:
+        raise serializers.ValidationError("Title bahut chhota hai")
+    return value
+
+def validate(self, data):                     # OBJECT level — do fields ka milakar rule
+    if data.get('completed') and not data.get('title'):
+        raise serializers.ValidationError("Completed task ka title hona chahiye")
+    return data</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> validation ke 3 level — <code>validate_&lt;field&gt;</code> (ek field), <code>validate()</code> (cross-field), model constraints (last line).
+    Bad data = <b>400 Bad Request</b> + error body, 500 kabhi nahi (500 = code bug).</div>
+    <div class="warn"><b>MY MISTAKE (fixed by teacher):</b> <code>value &lt; 3</code> likha — string ko int se compare nahi kar sakte → <code>TypeError</code> crash → API 500 de deta.
+    Fix: <code>len(value) &lt; 3</code>. String ki length hamesha <code>len()</code> se nikalti hai.</div>
+    <div class="tip"><b>LIVE PROOF:</b> title="ab" → 400 "Title bahut chhota hai" · title="abcd" → valid · title="" + completed=True → 400 (blank) · <code>manage.py test</code> OK.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 15 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 15</span> — N+1 queries (production ka #1 killer)</div>
+  <div class="step-body">
+    <pre># tasks/views.py — get_queryset() ke ANDAR
+queryset = Task.objects.select_related('owner').all()
+
+# FK / OneToOne     → select_related   → 1 SQL JOIN query me sab
+# M2M / reverse FK  → prefetch_related → 1 alag query me sab</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> N+1 = 1 query list ke liye + N queries har row ke related data ke liye.
+    4 tasks = 5 queries → 1000 tasks = 1001 queries. Serializer ka <code>owner.username</code> har row pe owner ki query chalata tha.</div>
+    <div class="warn"><b>MY MISTAKE (live pakdi gayi):</b> <code>select_related</code> class-level <code>queryset</code> pe lagaya — ZERO asar!
+    <b>Rule:</b> ViewSet me <code>get_queryset()</code> method hai to METHOD hi chalta hai, class-level attribute ignore hota hai.
+    Fix method ke andar kiya → queries 5 → 1.</div>
+    <div class="tip"><b>LIVE PROOF:</b> before: 4 tasks = 5 queries · after: 4 tasks = <b>1 query</b> (SQL me <code>INNER JOIN "auth_user"</code> dikhta hai) · <code>manage.py test</code> OK.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 16 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 16</span> — Throttling + CORS (API ke guards)</div>
+  <div class="step-body">
+    <pre># config/settings.py — REST_FRAMEWORK
+'DEFAULT_THROTTLE_CLASSES': (
+    'rest_framework.throttling.AnonRateThrottle',    # bina login — IP pe count
+    'rest_framework.throttling.UserRateThrottle',    # login — user pe count
+),
+'DEFAULT_THROTTLE_RATES': { 'anon': '3/min', 'user': '5/min' },
+
+# CORS — pip install django-cors-headers
+INSTALLED_APPS me 'corsheaders'
+MIDDLEWARE me upar 'corsheaders.middleware.CorsMiddleware'
+CORS_ALLOWED_ORIGINS = ['http://localhost:3000']</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> Throttling = per-user request limit → limit cross pe <b>429 Too Many Requests</b>.
+    Ye ek sliding window hai — us minute ke SAB requests gine jaate hain, sirf loop wale nahi (CORS test ke 2 requests bhi gine → 2+3 = 5 = '5/min').</div>
+    <div class="tip"><b>CORS:</b> browser ka security rule — dusre origin (React <code>localhost:3000</code>) se API call tab tak block hai
+    jab tak server header na de: <code>Access-Control-Allow-Origin</code>. Postman/curl me block nahi hota — sirf browser. Permission origin-wise, sabko nahi.</div>
+    <div class="tip"><b>LIVE PROOF:</b> allowed origin → header mila · random origin → koi header nahi · user ki 9 requests (5/min):
+    pehle 5 = <b>200</b>, baaki = <b>429</b> · tests OK · ye step EK baar me sahi hua — koi galti nahi 🎉</div>
+  </div>
+</div>
+
+<!-- ============ STEP 17 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 17</span> — Testing level 2 (feature ke saath uska test)</div>
+  <div class="step-body">
+    <pre># tasks/tests.py — 3 naye tests (teacher ne status codes ke saath add kiye)
+def test_short_title_rejected(self):            # Step 14 validation
+    self.client.login(username='tester', password='test123')
+    response = self.client.post('/api/tasks/', {'title': 'ab'})
+    self.assertEqual(response.status_code, 400)     # validation fail = 400
+
+def test_create_auto_fills_owner(self):         # Step 10 owner auto-fill
+    self.client.login(username='tester', password='test123')
+    response = self.client.post('/api/tasks/', {'title': 'naya task'})
+    self.assertEqual(response.status_code, 201)     # naya object = 201 Created
+    task = Task.objects.get(title='naya task')
+    self.assertEqual(task.owner, self.user)         # POST me owner nahi bheja — perform_create ne bhara
+
+def test_other_user_cannot_delete(self):       # Step 10 permission
+    other = User.objects.create_user(username='other', password='pass123')
+    self.client.login(username='other', password='pass123')
+    task = Task.objects.first()                     # ye 'tester' ka task hai
+    response = self.client.delete(f'/api/tasks/{task.id}/')
+    self.assertEqual(response.status_code, 403)     # IsOwnerOrReadOnly = pehchaan hai, haq nahi</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> job ka rule — naya feature + uska test saath likhte hain.
+    Test sirf "200 aa gaya" nahi check karta — feature ka BEHAVIOUR check karta hai:
+    validation reject karti hai · owner khud bharta hai · dusra user delete nahi kar sakta.</div>
+    <div class="tip"><b>STATUS CODE LOGIC:</b> validation fail = <b>400</b> · create success = <b>201</b> ·
+    authenticated par non-owner = <b>403</b>. Har assert pehle SOCHO ki API ko kya dena chahiye, phir likho.</div>
+    <div class="tip"><b>LIVE PROOF:</b> <code>Ran 5 tests ... OK</code> · throttling test user ko bhi count karti hai —
+    par tester ki sirf 3 requests banti hain (&lt; 5/min), isliye tests abhi safe hain.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 18 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 18</span> — Deployment (production mode)</div>
+  <div class="step-body">
+    <pre># config/settings.py — production flips
+DEBUG = False                                    # debug page band — code leak nahi
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost']        # sirf in naam wale requests ka jawab
+
+# production server (runserver ka badla):
+venv/bin/pip install gunicorn
+venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8011</pre>
+    <div class="tip"><b>WHAT I LEARNED:</b> runserver = dev-only (1 request at a time, debug pages, auto-reload).
+    Production = DEBUG off + ALLOWED_HOSTS + gunicorn. Host header = request ka label "main kis address ko bula raha hoon" —
+    ALLOWED_HOSTS usi ka check hai: jhootha naam → 400.</div>
+    <div class="warn"><b>SURPRISE:</b> DEBUG=False pe static files band — admin ka CSS gayab! Bug nahi: Django static sirf
+    DEBUG=True me serve karta hai. Production fix: <code>collectstatic</code> + whitenoise/nginx (Level 3 me karenge).</div>
+    <div class="tip"><b>LIVE PROOF (gunicorn + DEBUG=False):</b> Bearer GET = 200 · galat URL = plain JSON "No Task matches..."
+    (no debug page) · Host: evil.com = <b>400</b> · /static/... = <b>404</b> · tests OK (5/5).
+    Dev machine pe DEBUG wapas True — asli deploy pe False + SECRET_KEY env me.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 19 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 19</span> — PostgreSQL + Indexes + EXPLAIN (Level 3 start)</div>
+  <div class="step-body">
+    <pre># config/settings.py — DB switch (sqlite comment karke)
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'taskdb',
+        'USER': 'taskuser',
+        'PASSWORD': 'taskpass123',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    }
+}
+
+# tasks/models.py — index banaya title pe
+class Task(models.Model):
+    ...
+    class Meta:
+        indexes = [models.Index(fields=['title'])]
+
+# EXPLAIN Django se:
+Task.objects.filter(title='find me special row').explain(analyze=True)</pre>
+    <div class="tip"><b>POORA ORDER — kya kya kiya, sequence me (yaad rakhne wala):</b>
+    <ol>
+      <li><code>sudo apt install -y postgresql</code> — server install, port 5432 pe apne aap start</li>
+      <li><code>CREATE USER taskuser WITH PASSWORD '...' CREATEDB;</code> — DB user (CREATEDB = test runner ke liye)</li>
+      <li><code>CREATE DATABASE taskdb OWNER taskuser;</code> — khali DB bana</li>
+      <li><code>pip install psycopg2-binary</code> — Django↔Postgres driver (+ requirements.txt)</li>
+      <li>settings.py me ENGINE badla: <code>postgresql</code> + NAME/USER/PASSWORD/HOST/PORT (purana sqlite comment me — backup)</li>
+      <li><code>manage.py migrate</code> — naye khali DB me saari tables bani</li>
+      <li>superuser + tasks dobara banaye — NAYA DB = KHALI, purana data apne aap nahi aata</li>
+      <li>live verify: JWT curl = 200 + <code>manage.py test</code> 5/5 OK</li>
+      <li>10,000 demo rows daale → <code>.explain(analyze=True)</code> → <b>Seq Scan</b> pakda</li>
+      <li><code>class Meta: indexes = [models.Index(fields=['title'])]</code> → makemigrations + migrate</li>
+      <li>EXPLAIN dobara → <b>Index Scan</b>, ~6x tez → demo rows delete, 4 original wapas</li>
+    </ol>
+    Interview me exactly yahi sequence pucha jata hai: <i>"How did you move your Django app from SQLite to PostgreSQL?"</i> — is order me bol dena.</div>
+    <div class="tip"><b>WHAT I LEARNED:</b> SQLite = ek file, dev ke liye. PostgreSQL = asli server — port 5432 pe apne process me,
+    users/passwords, kai connections ek saath. Production aur har hosting provider isi ko maangta hai. ORM waisa hi —
+    <code>Task.objects.all()</code> badla nahi, sirf settings ka ENGINE badla. Driver: <code>psycopg2-binary</code>.</div>
+    <div class="warn"><b>GOTCHA:</b> naya DB = KHALI DB. Purane sqlite wale tasks khud nahi aate — migrate + data dobara dala.
+    Superuser bhi dobara banaya (passwords DB me hote hain, file me nahi). Aur test runner ke liye user ko
+    <code>CREATEDB</code> chahiye — warna <code>test_taskdb</code> nahi bana sakta.</div>
+    <div class="tip"><b>INDEX + EXPLAIN LIVE PROOF (10,000 rows pe):</b>
+    bina index → <b>Seq Scan</b>: saari 10,004 rows ek-ek karke padhi, 10,003 phenke, 0.902 ms.
+    <code>Meta.indexes</code> + migrate ke baad → <b>Bitmap Index Scan</b>: seedha sahi row pe jump, 0.146 ms (~6x).
+    Index = kitaab ke peeche wali alphabetical soochi — har page nahi paltna, seedha entry pe jaana.</div>
+    <div class="warn"><b>SURPRISE:</b> "done" bola tha par postgres install hi nahi hua tha — teacher ne live check karke pakad liya
+    (psql missing, 5432 khali). TEENSA baar: terminal output dekhe bina "done" nahi bolna.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 20 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 20</span> — Docker + docker-compose (web + db ek saath)</div>
+  <div class="step-body">
+    <pre># Dockerfile (recipe — image kaise banega)
+FROM python:3.10-slim
+WORKDIR /app
+COPY requirements.txt .                # requirements PEHLE — code badle to layer cache reuse
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .                              # ab poora code (.dockerignore: venv, db, pdf bahar)
+EXPOSE 8000
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"]
+
+# docker-compose.yml — 2 containers: db + web
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]      # DATA YAHAN BACHTA HAI
+    healthcheck: pg_isready ...                     # db tayyar hai ya nahi
+  web:
+    build: .
+    ports: ["8011:8000"]
+    environment: {DB_HOST: db, ...}                 # db ka NAAM hi address
+    depends_on: {db: {condition: service_healthy}}  # pehle db healthy, phir web
+
+# config/settings.py — env-var wala DB (ek hi code, dono jagah chalega)
+'HOST': os.environ.get('DB_HOST', 'localhost')</pre>
+    <div class="tip"><b>POORA ORDER — kya kya kiya:</b>
+    <ol>
+      <li>Docker + compose install: <code>apt install docker.io docker-compose-v2</code> + <code>usermod -aG docker $USER</code> (sudo-less docker)</li>
+      <li>Dockerfile likha — python:3.10-slim pe requirements → code → gunicorn</li>
+      <li>.dockerignore — venv/db.sqlite3/PDF image me jaane se roka (image halka = build fast)</li>
+      <li>docker-compose.yml — 2 services (db + web), healthcheck + depends_on</li>
+      <li>settings.py DB me env-var: <code>os.environ.get('DB_HOST', 'localhost')</code> — laptop pe localhost, container pe 'db'</li>
+      <li><code>docker compose build</code> → <code>up -d</code> → migrate CMD me khud chala</li>
+      <li>live proof: anon 403 · JWT → 200 · tests container ke ANDAR 5/5 OK</li>
+      <li><code>down</code> + <code>up</code> — volume wala test: container naya, data BACHA RAHA</li>
+    </ol></div>
+    <div class="tip"><b>WHAT I LEARNED:</b> "mere pe chalta hai" problem ka jawab — app + Python + packages + DB sab ek BOX me.
+    Dockerfile = recipe, image = ready package, container = running box. Compose = kai boxes ek command me.
+    Box kahin bhi jayega, waisa hi chalega — server pe bhi bas docker hona chahiye.</div>
+    <div class="warn"><b>GOTCHAs (yahi interview me aate hain):</b>
+    (1) container ke andar DB ka address <b>localhost nahi</b> — service ka naam likho (<code>db</code>), compose khud network jodta hai.
+    (2) <code>depends_on</code> akela kaafi nahi — postgres start hone me 2-3 sec leta hai, isliye <b>healthcheck</b> + <code>condition: service_healthy</code>, warna "connection refused".
+    (3) <code>requirements.txt</code> pehle COPY — docker layer cache: code badle to pip dobara nahi chalega.</div>
+    <div class="tip"><b>LIVE PROOF:</b> build OK · db healthy + web up · migrate auto-ran (logs me) · anon = 403 ·
+    Bearer GET = 200, task dikhi · <code>manage.py test</code> <b>container ke andar</b> = 5/5 OK ·
+    <code>down</code> → <code>up</code> → data zinda (pgdata volume). Ek command me poora stack: <code>docker compose up -d</code>.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 21 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 21</span> — Redis Caching (list ko RAM se do + invalidation)</div>
+  <div class="step-body">
+    <pre># config/settings.py — Redis cache (env-var: host pe localhost, container pe 'cache')
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f"redis://{os.environ.get('REDIS_HOST', '127.0.0.1')}:6379",
+        'OPTIONS': {'CLIENT_CLASS': 'django_redis.client.DefaultClient'},
+    }
+}
+
+# tasks/views.py — list() me HIT/MISS
+def list(self, request, *args, **kwargs):
+    cache_key = f"task_list_{request.GET.urlencode()}"      # query-params key me
+    cached = cache.get(cache_key)
+    if cached is not None:                                  # HIT → DB gayab
+        return Response(cached)
+    response = super().list(request, *args, **kwargs)        # MISS → DB se
+    cache.set(cache_key, response.data, timeout=60)         # TTL 60s
+    return response
+
+# INVALIDATION — jo likhta hai wo cache phenkta hai
+def perform_create(self, serializer):
+    serializer.save(owner=self.request.user)
+    cache.delete_pattern('task_list_*')
+# (perform_update / perform_destroy me bhi same)
+
+# docker-compose.yml — 3rd service
+cache: {image: redis:7-alpine, ports: ["6379:6379"]}</pre>
+    <div class="tip"><b>POORA ORDER — kya kya kiya:</b>
+    <ol>
+      <li>Redis ko docker CONTAINER banaya — sudo nahi laga (Step 20 ka fayda!) — compose me <code>cache</code> service + web ko <code>REDIS_HOST: cache</code></li>
+      <li><code>pip install django-redis</code> (+ requirements.txt)</li>
+      <li>settings me <code>CACHES</code> — LOCATION env-var se</li>
+      <li>views ke <code>list()</code> me HIT/MISS cycle, TTL 60s, key = query-params</li>
+      <li>proof: MISS = 4 queries, HIT = 2 (ye 2 session-auth ke — JWT pe 0 hote)</li>
+      <li><b>BUG LIVE dikhaya:</b> POST nayi task → list me GAYAB (purana cache jawab de raha)</li>
+      <li>FIX: perform_create/update/destroy me <code>cache.delete_pattern('task_list_*')</code> → POST ke baad list turant fresh</li>
+      <li>tests.py setUp me <code>cache.clear()</code> — cache test-DB ka hissa nahi hota!</li>
+      <li>docker image rebuild → container ke andar bhi web→redis wiring verify</li>
+    </ol></div>
+    <div class="tip"><b>WHAT I LEARNED:</b> Cache = DB se nikaale data ko RAM me rakhna. Redis = RAM wala dictionary (key: value),
+    ~100x fast. Cycle: request → Redis check → HIT = DB skip / MISS = DB se lo, Redis me rakho.
+    TTL = khud expire. Par TTL kaafi nahi — <b>invalidation</b> zaroori: data badla to cache phenko.
+    <i>"How do you handle cache invalidation?" — caching ka #1 interview sawaal, ab jawab LIVE experience hai.</i></div>
+    <div class="warn"><b>GOTCHAs:</b>
+    (1) <b>Cache key design:</b> list sab users ke liye same → key me sirf query-params. Per-user data hota to <code>user.id</code> bhi —
+    warna ek user ko dusre ka data dikhega (security bug!).
+    (2) <b>Cache test ke beech MARATA nahi</b> — test DB rollback ho jati hai, Redis me purani list padi rehti hai → setUp me <code>cache.clear()</code>.
+    (3) Session-auth request pe HIT me bhi 2 queries (session+user DB se) — JWT me 0, kyunki token stateless hai.
+    (4) Redis me <code>throttle_user_1</code> jaisi keys bhi dikhin — DRF ka throttling isi cache backend pe ginta hai!
+    (5) Plain shell me test-client <code>Host: testserver</code> bhejta hai → ALLOWED_HOSTS me nahi → DisallowedHost (APITestCase me Django khud allow karta hai, isliye sirf shell me aata hai).</div>
+    <div class="tip"><b>LIVE PROOF:</b> MISS = 4 queries → HIT = <b>2</b> · redis KEYS me <code>task_list_</code> dikhi, TTL = 60 gir raha tha ·
+    POST 201 → list me count 4 hi (BUG: DB me 5 the) → invalidation ke baad POST 201 → list me turant 6 (FIX) ·
+    tests 5/5 OK · container ke andar 3 → 2 queries (web→redis wiring sahi).</div>
+  </div>
+</div>
+
+<!-- ============ STEP 22 ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 22</span> — Celery (background tasks — queue me daalo, turant 202)</div>
+  <div class="step-body">
+    <pre># config/celery.py (standard wiring)
+app = Celery('taskmanagemntapi')
+app.config_from_object('django.conf:settings', namespace='CELERY')  # settings ke CELERY_* padho
+app.autodiscover_tasks()                                             # har app ka tasks.py khud dhundo
+
+# config/__init__.py — taaki `celery -A config ...` app ko mile
+from .celery import app as celery_app
+
+# config/settings.py — broker wahi Redis, par ALAG database number
+CELERY_BROKER_URL = f"redis://{os.environ.get('REDIS_HOST', '127.0.0.1')}:6379/1"   # cache /0 pe, broker /1
+CELERY_RESULT_BACKEND = f"redis://{os.environ.get('REDIS_HOST', '127.0.0.1')}:6379/1"
+
+# tasks/tasks.py — queue-able function
+@shared_task
+def generate_task_report(task_id):
+    time.sleep(5)                                  # heavy kaam ka natak
+    task = Task.objects.get(id=task_id)
+    task.description = f'REPORT READY — {datetime.now():%H:%M:%S} pe'
+    task.save()
+    cache.delete_pattern('task_list_*')            # worker write → cache khud phenko!
+
+# tasks/views.py — user ko TURANT 202
+@action(detail=True, methods=['post'])
+def report(self, request, pk=None):
+    task = self.get_object()
+    generate_task_report.delay(task.id)            # chitthi queue me
+    return Response({'status': 'report ban rahi hai...'}, status=202)
+
+# worker chalane ka command (alag process!):
+celery -A config worker --loglevel=info</pre>
+    <div class="tip"><b>POORA ORDER — kya kya kiya:</b>
+    <ol>
+      <li><code>pip install celery</code> (+ packaging — ye chhupa dependency missing thi, kombu maangta hai)</li>
+      <li><code>config/celery.py</code> + <code>__init__.py</code> import — standard Django wiring</li>
+      <li>settings: <code>CELERY_BROKER_URL</code> = redis <b>/1</b> (cache /0 pe — dono ka hisaab alag)</li>
+      <li><code>tasks/tasks.py</code> — <code>@shared_task generate_task_report</code> (5 sec ka natak + DB update)</li>
+      <li>views me <code>@action report</code> — <code>.delay(task.id)</code> → <b>202</b> turant</li>
+      <li>worker start: <code>celery -A config worker</code></li>
+      <li>live proof: <b>0.054s me 202</b>, kaam 5.04s ka tha (worker log me receipt + success)</li>
+      <li><b>STALE CACHE BUG LIVE:</b> worker ki write ke baad LIST purani description dikha rahi thi — worker
+      <code>perform_update</code> se nahi guzarta! Fix: task me <code>cache.delete_pattern('task_list_*')</code></li>
+      <li>2 tests: endpoint ka (mock <code>.delay</code>, 202 + sahi id) aur task ka (<code>.apply()</code> = sync, sleep mock)</li>
+      <li>compose me <b>worker service</b> — 4 containers ab: cache + db + web + worker</li>
+      <li>container proof — phir EK aur bug pakda: do workers ek broker pe!</li>
+    </ol></div>
+    <div class="tip"><b>WHAT I LEARNED:</b> Bhaari kaam (email, report, file) request me NAHI — queue me.
+    User ko <b>202 Accepted</b> turant ("mil gayi, ho jayega"), kaam worker me background me.
+    Celery ke 3 hisse: Producer (API) → Broker (Redis — chitthiyan yaad rakhna) → Worker (chitthi utha ke kaam).
+    <code>.delay()</code> = queue me daalo · <code>.apply()</code> = abhi turant chalao (sync).</div>
+    <div class="warn"><b>GOTCHAs (sab LIVE pakde gaye):</b>
+    (1) <b>Worker ki write cache ko bata nahi karti</b> — <code>perform_update</code> se nahi guzra, isliye worker me
+    invalidation KHUD likhna zaroori (list 60 sec tak purani reh sakti hai).
+    (2) <b>Do workers ek broker pe compete karte hain</b> — host worker chala aur container test kiya, to host worker
+    chitthi kha gaya aur GALAT DB (host ki task id 3) update kar di! Dev me: host worker band karo jab containers chalate ho.
+    (3) <code>ps</code> me container ke processes root user me dikh jate hain — kill karne pe "Operation not permitted".
+    Host ka celery = <code>venv/bin/celery</code>, container ka = <code>/usr/local/bin/celery</code>.
+    (4) Broker ke liye Redis ka ALAG database number (/1) — cache (/0) aur broker ki chitthiyan mix na hon.
+    (5) pkill apni hi shell maar sakta hai — command me pattern ka plain text ho to.</div>
+    <div class="tip"><b>LIVE PROOF:</b> POST /api/tasks/1/report/ → <b>202 in 0.054s</b> (kaam 5.04s ka — worker log:
+    received → succeeded) · 7 sec baad description = "REPORT READY" · stale-cache bug pakda ke fix kiya (list HIT purani
+    thi, ab fresh) · 7/7 tests OK · docker: 4 containers, web→broker→worker→db poora round-trip container logs me.</div>
+  </div>
+</div>
+
+<!-- ============ STEP 21-B ============ -->
+<div class="step">
+  <div class="step-head"><span class="sn">STEP 21-B</span> — Redis ki apni class (commands + data types, live)</div>
+  <div class="step-body">
+    <div class="tip"><b>KYUN:</b> Step 21/22 me Redis ko sirf "Django ke peeche" use kiya tha. Ye class Redis KHUD ki hai —
+    ek NoSQL key-value DB: ek bada dictionary jaisa, par network pe chalta hai, sab RAM me (~100x tez).</div>
+    <pre># redis-cli me khud chalaye hue commands (docker compose exec cache redis-cli):
+SET student rahul          # likho          → OK
+GET student                # padho           → "rahul"
+DEL student                # mitao           → (GET ab nil deta hai)
+SET demo gone EX 60         # + 60 sec expiry  → TTL: 60 → 58 → ... gir raha tha
+INCR hit_counter            # 1 → 2 → 3 (counter) + EXPIRE 60 = THROTTLING ka asli engine
+LPUSH mera_queue kaam       # LIST — queue (left me daalo) · Celery broker isi type pe hai
+HSET user:1 naam rahul umar 25   # HASH — ek key me poora record (JSON jaisa)
+SADD mere_dost ravi amit    # SET — unique values, DUPLICATE nahi ghus sakta</pre>
+    <table>
+      <tr><th>Command</th><th>Hamari API me kahan chal rahi hai</th></tr>
+      <tr><td><code>SET key data EX 60</code></td><td>Django ka <code>cache.set(key, data, timeout=60)</code> — <code>:1:task_list_</code> key</td></tr>
+      <tr><td><code>INCR + EXPIRE 60</code></td><td>DRF throttling — <code>:1:throttle_user_5</code> (60 sec me 5 se zyada = 429)</td></tr>
+      <tr><td><code>LIST</code></td><td>Celery broker ki chitthiyan (/1 DB me)</td></tr>
+    </table>
+    <div class="tip"><b>WHAT I LEARNED:</b> Redis = NoSQL key-value DB (SQL me tables/JOIN, yaha bas key→value).
+    5 data types: <b>string</b> (SET/GET), <b>list</b> (queue — LPUSH/LRANGE), <b>hash</b> (record — HSET/HGETALL),
+    <b>set</b> (unique — SADD), + sorted set. TTL har key pe lag sakta hai — data khud expire.
+    Django/DRF/Celery teeno isi pe khade hain — ab teeno ke andar ki commands <b>khud chala ke dekhi hain</b>.</div>
+    <div class="warn"><b>GOTCHAs:</b> (1) 16 databases hote hain (<code>-n 0/1</code>) — humara cache /0 pe, broker /1 pe —
+    alag number = alag hisaab. (2) <code>KEYS '*'</code> quotes ke saath bhejo warna shell <code>*</code> kha jata hai
+    (live pakda — quoting me * gayab → "wrong number of arguments"). (3) FLUSHALL sab kuch saaf — prod me kabhi nahi.</div>
+    <div class="tip"><b>LIVE PROOF:</b> SET/GET/DEL chala · TTL live gira 60 → 58 → 35 (task_list_ ki) · INCR 1,2,3 + EXPIRE 60
+    = throttling engine samjha · LPUSH queue, HSET user:1, SADD duplicate-block (SCARD=3) · API ki asli KEYS dekhi aur
+    HAR key ka kaam pehchana (cache / throttle / broker).</div>
+  </div>
+</div>
+
+<!-- ============ CHEAT SHEETS ============ -->
+<div class="break"></div>
+<h2 class="sec">Command Cheat Sheet</h2>
+<table>
+  <tr><th>Command</th><th>Purpose</th></tr>
+  <tr><td><code>python3 -m venv venv</code></td><td>Create isolated environment</td></tr>
+  <tr><td><code>source venv/bin/activate</code></td><td>Enter the environment</td></tr>
+  <tr><td><code>pip freeze &gt; requirements.txt</code></td><td>Snapshot installed packages</td></tr>
+  <tr><td><code>pip install -r requirements.txt</code></td><td>Restore packages on a new machine</td></tr>
+  <tr><td><code>django-admin startproject config .</code></td><td>Create project (dot = no double nesting)</td></tr>
+  <tr><td><code>python manage.py startapp tasks</code></td><td>Create an app</td></tr>
+  <tr><td><code>python manage.py makemigrations tasks</code></td><td>Write schema change (the recipe)</td></tr>
+  <tr><td><code>python manage.py migrate</code></td><td>Apply schema to the DB (cook it)</td></tr>
+  <tr><td><code>python manage.py createsuperuser</code></td><td>Create admin login</td></tr>
+  <tr><td><code>python manage.py runserver</code></td><td>Dev server</td></tr>
+  <tr><td><code>python manage.py shell</code></td><td>Python REPL with Django loaded</td></tr>
+  <tr><td><code>curl -s -o /dev/null -w "%{http_code}" URL</code></td><td>Show only the status code of a request</td></tr>
+  <tr><td><code>curl -X POST URL -H "Content-Type: application/json" -d '{"title":"x"}'</code></td><td>POST JSON like a real client</td></tr>
+  <tr><td><code>curl -u admin:password URL</code></td><td>Send login credentials (Basic auth) with the request</td></tr>
+  <tr><td><code>GET /api/tasks/?search=x&amp;completed=true&amp;page=2</code></td><td>Filter + search + paginate — query params combine with &amp;</td></tr>
+  <tr><td><code>python manage.py test</code></td><td>Run my API's exam — green dots + OK = pass</td></tr>
+</table>
+
+<h2 class="sec">HTTP Status Codes — memorize these</h2>
+<table>
+  <tr><th>Code</th><th>Meaning</th><th>When</th></tr>
+  <tr><td><b>200</b></td><td>OK</td><td>GET / PUT / PATCH success</td></tr>
+  <tr><td><b>201</b></td><td>Created</td><td>POST success</td></tr>
+  <tr><td><b>204</b></td><td>No Content</td><td>DELETE success (nothing to return)</td></tr>
+  <tr><td><b>400</b></td><td>Bad Request</td><td>Validation failed (e.g. empty title)</td></tr>
+  <tr><td><b>403</b></td><td>Forbidden</td><td>Not logged in, or not the owner — permissions say NO</td></tr>
+  <tr><td><b>404</b></td><td>Not Found</td><td>Missing item / wrong URL — client's mistake</td></tr>
+  <tr><td><b>500</b></td><td>Server Error</td><td>MY bug — a missing item should never be 500</td></tr>
+</table>
+
+<h2 class="sec">Mini Glossary</h2>
+<table>
+  <tr><th>Word</th><th>Meaning in one line</th></tr>
+  <tr><td>API</td><td>A way for programs to talk to my app using JSON over HTTP</td></tr>
+  <tr><td>Endpoint</td><td>One URL + method pair, e.g. <code>GET /api/tasks/</code></td></tr>
+  <tr><td>CRUD</td><td>Create, Read, Update, Delete = POST, GET, PUT/PATCH, DELETE</td></tr>
+  <tr><td>Serializer</td><td>Translator: Model ↔ JSON (also validates incoming data)</td></tr>
+  <tr><td>Migration</td><td>Written instruction for changing the DB schema</td></tr>
+  <tr><td>Queryset</td><td>A collection of model objects from the DB, e.g. <code>Task.objects.all()</code></td></tr>
+  <tr><td>pk</td><td>Primary key — the row's unique ID</td></tr>
+  <tr><td>Browsable API</td><td>DRF's free web UI for testing endpoints in the browser</td></tr>
+  <tr><td>Generic view</td><td>Pre-built DRF class that implements a whole endpoint pattern</td></tr>
+  <tr><td>ViewSet</td><td>One class handling ALL operations for a model</td></tr>
+  <tr><td>Router</td><td>Auto-generates URLs for a ViewSet (+ the API root page)</td></tr>
+  <tr><td>PATCH</td><td>Partial update — only the sent fields change (PUT needs all)</td></tr>
+  <tr><td>Authentication</td><td>WHO are you? (login — session / Basic / token)</td></tr>
+  <tr><td>Permission</td><td>Are you ALLOWED to do this? (checked after authentication)</td></tr>
+  <tr><td>perform_create</td><td>ViewSet hook to inject extra fields (like owner) before saving</td></tr>
+  <tr><td>SAFE_METHODS</td><td>GET / HEAD / OPTIONS — read-only requests that never change data</td></tr>
+  <tr><td>Query params</td><td>Settings in the URL after <code>?</code> — e.g. <code>?search=task&amp;page=2</code></td></tr>
+  <tr><td>Pagination</td><td>Big lists split into pages — shape: count / next / previous / results</td></tr>
+  <tr><td>APITestCase</td><td>DRF's test class — test client + fresh test database, all automatic</td></tr>
+  <tr><td>setUp</td><td>Runs before EVERY test — builds the fresh world (user, task)</td></tr>
+  <tr><td>Assertion</td><td>The judge — <code>assertEqual(a, b)</code> fails loudly if a ≠ b</td></tr>
+  <tr><td>N+1 query</td><td>1 query for the list + 1 extra per row for related data — the classic slow-API bug</td>
+  <tr><td>select_related</td><td>FK/OneToOne fix — everything in ONE SQL JOIN query</td>
+  <tr><td>prefetch_related</td><td>M2M/reverse-FK fix — related rows in ONE extra query</td>
+  <tr><td>get_queryset()</td><td>Method that builds the queryset per request — OVERRIDES the class-level <code>queryset</code></td>
+  <tr><td>Throttling</td><td>Per-user request limit — cross hone pe 429 Too Many Requests</td>
+  <tr><td>429</td><td>Status code: Too Many Requests — is minute ki limit cross ho gayi</td>
+  <tr><td>CORS</td><td>Browser rule: frontend ke origin ko server ki permission chahiye (Access-Control-Allow-Origin header)</td>
+  <tr><td>ALLOWED_HOSTS</td><td>List of addresses Django answers — jhootha Host label → 400</td>
+  <tr><td>Gunicorn</td><td>Production WSGI server — runserver is dev-only</td>
+  <tr><td>PostgreSQL</td><td>Asli DB server (port 5432) — SQLite sirf dev file hai; production standard</td>
+  <tr><td>psycopg2</td><td>Django ↔ PostgreSQL ka driver — bina iske ENGINE connect nahi hota</td>
+  <tr><td>Index</td><td>Column ka alphabetical sorted copy — search me full table scan ki jagah seedha jump</td>
+  <tr><td>EXPLAIN</td><td>Postgres ka query plan — dikhaata hai rows kaise padhi (Seq Scan = sab, Index Scan = jump)</td>
+  <tr><td>Seq Scan</td><td>Bina index: poori table ek-ek row padhta hai — bade data pe slow</td>
+  <tr><td>CREATEDB</td><td>DB user ki permission — Django test runner temporary test DB isse banata hai</td>
+  <tr><td>pg_dump</td><td>1-command DB backup — file me poora schema + data</td>
+  <tr><td>Docker</td><td>Poora setup (Python + packages + code) ek BOX me — kahin bhi waisa hi chalega</td>
+  <tr><td>Dockerfile</td><td>Image ki recipe — FROM → COPY → RUN → CMD step by step</td>
+  <tr><td>Image / Container</td><td>Image = ready package (read-only) · container = usse chala hua running box</td>
+  <tr><td>Volume</td><td>Container ke bahar ka persistent data-dibba — container gire, data na gire</td>
+  <tr><td>docker-compose</td><td>Ek file me kai containers (web + db) — ek command me up/down, network khud judta hai</td>
+  <tr><td>healthcheck</td><td>"service tayyar hai?" ka test — depends_on condition: service_healthy ke saath use hota hai</td>
+  <tr><td>Redis</td><td>RAM wala key-value store — data ko disk se nahi memory se deta hai (~100x fast)</td>
+  <tr><td>Cache HIT / MISS</td><td>HIT = jawab Redis se (DB skip) · MISS = DB se lo, Redis me rakho</td>
+  <tr><td>TTL</td><td>Cache key ka expiry timer — 60 sec baad khud delete (stale data ka aadha ilaaj)</td>
+  <tr><td>Cache invalidation</td><td>Data badle to cache khud phenko (delete_pattern) — caching ka #1 interview sawaal</td>
+  <tr><td>django-redis</td><td>Django ka cache backend — CACHES me RedisCache set karo, baaki sab <code>cache.get/set</code></td>
+  <tr><td>Celery</td><td>Python ka task queue — bhaari kaam request me nahi, background worker me</td>
+  <tr><td>Broker</td><td>Bech ka dakiya — chitthiyan (tasks) yaad rakhta hai; hamara Redis /1 pe</td>
+  <tr><td>Worker</td><td>Alag process jo queue se chitthi utha ke kaam karta hai (docker me alag container)</td>
+  <tr><td>delay() / apply()</td><td>delay = queue me daalo (async) · apply = abhi turant chalao (sync)</td>
+  <tr><td>202 Accepted</td><td>Async ka status code — "request mil gayi, kaam ho jayega" — user turant aage</td>
+  <tr><td>SET / GET / DEL</td><td>Redis ki base commands — likho / padho / mitao (string type)</td>
+  <tr><td>EX / TTL</td><td>key ka expiry set / bacha hua second dekho — Django cache ka timeout=60 yahi hai</td>
+  <tr><td>INCR</td><td>Redis ka counter — +1 karo; INCR + EXPIRE 60 = rate limiting ka engine</td>
+  <tr><td>Redis data types</td><td>string (value), list (queue — LPUSH/LRANGE), hash (record — HSET), set (unique — SADD)</td>
+</table>
+
+<h2 class="sec">My Mistakes — Never Repeat</h2>
+<ul>
+  <li><code>requirements.txt</code> — plural, always.</li>
+  <li>Trailing commas in lists — cheap insurance.</li>
+  <li>Generic views expect the URL kwarg <code>pk</code> — or set <code>lookup_field</code>.</li>
+  <li>Missing item must return 404, not 500. If 500 — check lookup names.</li>
+  <li>Never claim "done" without testing — the ids in the DB don't lie. Open the browser, curl the endpoint, read the status code.</li>
+  <li>Update both files together (<code>views.py</code> + <code>urls.py</code>) — half-updated wiring crashes the server with ImportError.</li>
+  <li><code>ReadOnlyField()</code> on a ForeignKey returns the whole User OBJECT → 500 "not JSON serializable". Fix: <code>source='owner.username'</code>.</li>
+  <li>A 500 on POST does NOT mean nothing happened — the save may have completed before the response crashed. Check the DB.</li>
+  <li>FK = door, not a thing. In <code>search_fields</code> bhi <code>'owner__username'</code> likho, direct <code>'owner'</code> nahi — <code>icontains</code> FK pe fail hota hai (bug made twice — ab haddi me hai).</li>
+  <li>Query param ki VALUE padho, presence nahi — <code>?completed=false</code> ka matlab False, <code>filter(completed=(completed == 'true'))</code>.</li>
+  <li>"Done" bina RUN kiye — do baar live pakda gaya (??? syntax error tak). Ab final rule: terminal output ke bina "done" nahi bolna.</li>
+  <li><code>AssertionError: 403 != 200</code> — mera assumption galat tha, API sahi thi. Tests check what the code ACTUALLY does, not what I think it does.</li>
+  <li>String ko number se compare nahi — <code>value &lt; 3</code> TypeError crash deta hai. Length: <code>len(value)</code>.</li>
+  <li>ViewSet me <code>get_queryset()</code> method hai to class-level <code>queryset</code> IGNORE hota hai — fix hamesha us method ke andar karo jo DRF actually chalata hai.</li>
+  <li>Postgres install pe bhi "done" bina verify — TEENSA pakda gaya. Rule ab pakka: install-type kaam ke baad teacher ka live check hi sach hai, apna assumption nahi.</li>
+  <li>Redis cache ON karke test chalaya bina soche — cache test-DB ke saath rollback NAHI hota. Test me cache ho to <code>setUp()</code> me <code>cache.clear()</code> warna pichle test ki purani list pe assert fail.</li>
+  <li>Worker/background process ne DB likha par cache invalidate NAHI hui — background writes <code>perform_update</code> se nahi guzte. Jo bhi background me likhta hai usme <code>cache.delete_pattern</code> khud bulana padta hai.</li>
+</ul>
+
+<h2 class="sec">🎓 Level 2 — Job-Importance Roadmap (Steps 13–18)</h2>
+<div class="step">
+  <div class="step-head"><span class="sn">★ LEVEL 2</span> — Importance-first: jo interviews &amp; production me COUNT karta hai</div>
+  <div class="step-body">
+    <table>
+      <tr><th>#</th><th>Topic</th><th>Kyun important</th></tr>
+      <tr><td>13</td><td>🔐 JWT Authentication</td><td>#1 asked DRF topic — session dev-only hai; production APIs token se chalti hain</td></tr>
+      <tr><td>14</td><td>✅ Serializer validation deep-dive</td><td>"How do you validate data?" — guaranteed interview Q: validate(), custom rules, nested</td></tr>
+      <tr><td>15</td><td>⚡ N+1 queries (performance)</td><td>select_related / prefetch_related — big interview signal, real prod killer</td></tr>
+      <tr><td>16</td><td>🚦 Throttling + CORS</td><td>Rate limiting (abuse se bachao) + React/frontend ko call karne ki permission</td></tr>
+      <tr><td>17</td><td>🧪 Testing level 2</td><td>Permissions, owner auto-fill, filters — full coverage</td></tr>
+      <tr><td>18</td><td>🌍 Deployment</td><td>DEBUG=False, ALLOWED_HOSTS, Postgres — API internet pe, portfolio link</td></tr>
+    </table>
+    <div class="tip"><b>NICE-TO-HAVE (baad ke liye):</b> versioning, caching, APIView internals, custom renderers — DRF me ye sab bhi hai,
+    par jobs pehle upar wale topics maangti hain. Order = importance, not entertainment. 😄</div>
+  </div>
+</div>
+
+<h2 class="sec">🚀 Level 3 — Experienced-level roadmap (4–5 saal ke hisab se)</h2>
+<div class="step">
+  <div class="step-head"><span class="sn">★ LEVEL 3</span> — Level 2 ke baad, job-readiness ke liye</div>
+  <div class="step-body">
+    <table>
+      <tr><th>#</th><th>Topic</th><th>Kyun important</th></tr>
+      <tr><td>19</td><td>🐘 PostgreSQL + indexes + <code>EXPLAIN</code> ✓ DONE</td><td>Production DB ka standard; slow query kaise pakdo</td></tr>
+      <tr><td>20</td><td>🐳 Docker ✓ DONE</td><td>Deployment aur job listings me sabse zyada mangta hai</td></tr>
+      <tr><td>21</td><td>⚡ Caching (Redis) ✓ DONE</td><td>Slow API ko fast karne ka common tool</td></tr>
+      <tr><td>22</td><td>📬 Celery (background tasks) ✓ DONE</td><td>Email, reports jaise kaam queue me daalna</td></tr>
+      <tr><td>23</td><td>🔁 CI/CD (GitHub Actions)</td><td>Test + deploy automate karna</td></tr>
+      <tr><td>24</td><td>🧩 Nested serializers + file upload</td><td>Subtasks, attachments — real projects me har jagah</td></tr>
+      <tr><td>25</td><td>📊 ORM aggregation (<code>annotate</code>, <code>aggregate</code>, <code>Q</code>)</td><td>Dashboard/reports ke sawaal, interviews me common</td></tr>
+      <tr><td>26</td><td>🛡️ Custom exception handler + API versioning</td><td>Consistent errors aur <code>/api/v1/</code> standard</td></tr>
+      <tr><td>27</td><td>🏗️ Chhota system design project</td><td>Design aur trade-offs explain karne ki practice</td></tr>
+    </table>
+    <div class="tip"><b>NOTE:</b> Level 2 ke baad ka ye roadmap sujhav hai, final nahi. Priority aapke target job description se badal sakti hai.</div>
+  </div>
+</div>
+
+<h2 class="sec">📌 Extra Track — Django ke BAHAR, job ke ANDAR (Level 3 ke baad karenge)</h2>
+<div class="step">
+  <div class="step-head"><span class="sn">★ EXTRA</span> — interview me Django ke saath-saath YE bhi puchte hain</div>
+  <div class="step-body">
+    <table>
+      <tr><th>Track</th><th>Kya-kya seekhna</th><th>Kyun zaroori</th></tr>
+      <tr><td>🐍 Pure Python</td><td>decorators, generators, <code>*args/**kwargs</code>, list/dict comprehension, OOP (class/inheritance), exceptions, mutability</td><td>Interview ka <b>50%+ sawaal pure Python</b> ka — Django usi pe khada hai</td></tr>
+      <tr><td>🗄️ SQL basics</td><td>SELECT, WHERE, JOIN, GROUP BY, LIMIT — aur Django ORM ki query ka asli SQL dekhna (<code>.query</code>)</td><td>Postgres ab use karte ho — ORM ke neeche yahi chal raha hai</td></tr>
+      <tr><td>🌿 Git</td><td>init, add, commit, push, pull, branch, merge, <code>.gitignore</code>, GitHub pe project push</td><td>Har job ka pehla sawaal; deploy bhi GitHub se hota hai</td></tr>
+      <tr><td>🧮 Basic DSA</td><td>arrays, strings, hash map — 15–20 easy problems bas</td><td>Kai companies coding round me easy DSA maangti hain</td></tr>
+    </table>
+    <div class="tip"><b>PLAN:</b> Level 3 (steps 19–27) khatam hone ke baad in sab ke chhote steps — bilkul isi style me:
+    concept pehle → khud karke → live verify → PDF record. Book/course NAHI — ye sab "karke seekhne" wali cheezein hain.
+    Order: Python → SQL → Git → DSA (Python sabse pehle, sabse heavy hai).</div>
+  </div>
+</div>
+
+<div class="foot">
+  DRF Practice Notes · Task Management API · steps 1–22 + Redis ki apni class (21-B) completed — next: 23 CI/CD · updated by my teacher-agent after every finished step.
+  Source file: <code>DRF_Revision_Notes.html</code> (regenerate the PDF from it after updates).
+</div>
+
+</body>
+</html>

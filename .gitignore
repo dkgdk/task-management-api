@@ -1,0 +1,12 @@
+# virtual environment — 100s of MB, har machine apna bana leti hai
+venv/
+
+# database files — ye machine ki cheez hai, code ki nahi
+db.sqlite3
+
+# python ki temporary files
+__pycache__/
+*.pyc
+
+# PDF bana hua (generated) artifact hai — uska SOURCE (html) repo me jayega
+DRF_Revision_Notes.pdf

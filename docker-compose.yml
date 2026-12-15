@@ -1,0 +1,49 @@
+services:
+  cache:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: taskdb
+      POSTGRES_USER: taskuser
+      POSTGRES_PASSWORD: taskpass123
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskuser -d taskdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build: .
+    ports:
+      - "8011:8000"
+    environment:
+      DB_HOST: db          # compose me DB ka naam hi address hai — localhost NAHI
+      DB_NAME: taskdb
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass123
+      REDIS_HOST: cache    # web container ke liye redis ka naam hi address
+    depends_on:
+      db:
+        condition: service_healthy   # pehle db theek-thak, phir web start
+
+  worker:
+    build: .                          # wahi image — bas command alag
+    command: celery -A config worker --loglevel=info
+    environment:
+      DB_HOST: db
+      DB_NAME: taskdb
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass123
+      REDIS_HOST: cache
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

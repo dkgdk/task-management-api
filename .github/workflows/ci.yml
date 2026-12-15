@@ -1,0 +1,54 @@
+# CI recipe — "code aaye to tests chalao"
+# GitHub isko padhega: push hote hi ek machine utha ke ye steps chalayegi
+
+name: CI
+
+# KAB chale? — jab bhi code push ho ya pull request khule
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest     # GitHub ki free machine (Linux)
+
+    # tests ko chahiye: Postgres + Redis — GitHub inhe bhi khud utha lega
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: taskdb
+          POSTGRES_USER: taskuser
+          POSTGRES_PASSWORD: taskpass123
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskuser"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    # hamari settings env-var se padhti hai — yahan localhost hai (docker wala 'db' nahi!)
+    env:
+      DB_HOST: localhost
+      DB_NAME: taskdb
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass123
+      REDIS_HOST: 127.0.0.1
+
+    steps:
+      - uses: actions/checkout@v4      # code copy karo (recipe ki pehli line hamesha)
+
+      - uses: actions/setup-python@v5  # Python 3.10 install karo
+        with:
+          python-version: '3.10'
+          cache: pip                     # packages dobara install na karo — cache se lo
+
+      - run: pip install -r requirements.txt   # saare packages
+
+      - run: python manage.py test              # TESTS — asli kaam yahi hai
